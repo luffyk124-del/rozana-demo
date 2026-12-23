@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مطعم روزانا — المنيو الرقمي</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+body{background:#0b1220;color:#f5f1e8;padding-bottom:110px}
+.hero{position:relative;height:clamp(220px,42vw,340px);background:url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=900&h=675&fit=crop&crop=entropy') center/cover}
+.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,#0b1220,transparent)}
+.hero div{position:absolute;bottom:18px;right:20px;z-index:2}
+.hero h1{font-size:34px;color:#fff;text-shadow:0 2px 12px #000}
+.hero p{color:#f2c14e;font-size:16px}
+.badge{display:inline-block;background:#f2c14e;color:#0b1220;padding:4px 12px;border-radius:20px;font-weight:bold;font-size:13px;margin-top:8px}
+.cats{display:flex;gap:10px;overflow-x:auto;padding:16px 20px}
+.cats button{background:#16213a;color:#f5f1e8;border:1px solid #2a3a5f;padding:9px 18px;border-radius:24px;font-size:15px;cursor:pointer;white-space:nowrap}
+.cats button.active{background:#14b8a6;border-color:#14b8a6;color:#fff;font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr;gap:16px;padding:0 16px;max-width:760px;margin:auto}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr;padding:0 20px}}@media(max-width:480px){.hero h1{font-size:27px}.card h3{font-size:17px}.bar{padding:12px 14px}.bar button{padding:12px 20px}}
+.card{background:#131e36;border-radius:18px;overflow:hidden;border:1px solid #22345c}
+.card img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:center;display:block}
+.card .b{padding:14px}
+.card h3{font-size:19px}
+.card p{color:#a9b6d3;font-size:14px;margin:6px 0 12px;line-height:1.6}
+.row{display:flex;justify-content:space-between;align-items:center}
+.price{color:#f2c14e;font-size:20px;font-weight:bold}
+.add{background:#14b8a6;color:#fff;border:0;padding:9px 20px;border-radius:12px;font-size:15px;font-weight:bold;cursor:pointer}
+.bar{position:fixed;bottom:0;right:0;left:0;background:#101a30;border-top:1px solid #22345c;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+.bar b{font-size:18px}
+.bar button{background:#f2c14e;color:#0b1220;border:0;padding:13px 30px;border-radius:14px;font-size:16px;font-weight:bold;cursor:pointer}
+.toast{position:fixed;top:20px;right:50%;transform:translateX(50%);background:#14b8a6;color:#fff;padding:12px 26px;border-radius:14px;font-weight:bold;display:none;z-index:9}
+footer{text-align:center;color:#7d8cab;padding:26px;font-size:14px}
+.sheet{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:30;align-items:flex-end;justify-content:center}
+.box{background:#1a1a1a;width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px;position:relative}
+.box h3{margin:0 0 14px}.x{position:absolute;left:14px;top:14px;background:#2a2a2a;color:#fff;border:0;border-radius:50%;width:34px;height:34px;cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #2c2c2c;gap:10px}
+.qty button{background:#c9a24b;border:0;width:30px;height:30px;border-radius:8px;font-size:16px;cursor:pointer}
+.box input{width:100%;margin-top:12px;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font-family:inherit}
+.tot{font-size:18px;font-weight:700;color:#c9a24b}.send{width:100%;background:#25d366;color:#fff;border:0;padding:15px;border-radius:12px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit}
+</style>
+</head>
+<body>
+<div class="toast" id="toast">أُضيف إلى طلبك ✓</div>
+<header class="hero"><div><h1>مطعم روزانا</h1><p>Rozana Buffet & Grill — بوفيه ومشاوي شامية في Den Haag</p><span class="badge">الجمعة–الأحد · Goeverneurplein 4</span></div></header>
+<nav class="cats" id="cats"></nav>
+<main class="grid" id="grid"></main>
+<footer>معاينة خاصة لمطعم روزانا — صمّمها محمد اليعقوبي</footer>
+<div class="bar"><b>طلبك: <span id="count">0</span> صنف · <span id="total">0</span>€</b><button onclick="openCart()">مراجعة الطلب</button></div>
+<div class="sheet" id="sheet"><div class="box"><button class="x" onclick="document.getElementById('sheet').style.display='none'">✕</button><h3>سلة الطلب</h3><div id="items"></div><input id="table" placeholder="رقم الطاولة (اختياري)" inputmode="numeric"><input id="note" placeholder="ملاحظات (اختياري)"><p id="ctotal" class="tot"></p><button class="send" onclick="order()">اطلب عبر واتساب</button></div></div>
+<script>
+const MENU=[
+{cat:'المشويات',name:'مشاوي مشكلة',desc:'كباب وشيش طاووق وريش مع أرز وخبز ساخن',price:18,img:'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=900&h=675&fit=crop&crop=entropy'},
+{cat:'المشويات',name:'شيش طاووق',desc:'قطع دجاج متبلة بالثوم والليمون مع بطاطا',price:13,img:'https://images.unsplash.com/photo-1603360946369-dc9bb6258143?w=900&h=675&fit=crop&crop=entropy'},
+{cat:'المقبلات',name:'حمص بالطحينة',desc:'حمص كريمي بزيت الزيتون وحبات الحمص الكاملة',price:6,img:'hummus.jpg'},
+{cat:'المقبلات',name:'فتوش',desc:'خضار طازجة وخبز محمص وسماق ودبس رمان',price:7,img:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&h=675&fit=crop&crop=entropy'},
+{cat:'الأطباق الرئيسية',name:'مندي لحم',desc:'لحم ضأن طري فوق أرز مدخن بالمكسرات',price:19,img:'https://images.unsplash.com/photo-1541518763669-27fef04b14ea?w=900&h=675&fit=crop&crop=entropy'},
+{cat:'الأطباق الرئيسية',name:'شاورما عربي',desc:'شاورما دجاج مقطعة مع ثومية ومخلل وبطاطا',price:11,img:'https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=900&h=675&fit=crop&crop=entropy'},
+{cat:'الحلويات',name:'كنافة نابلسية',desc:'جبن عكاوي ساخن مع قطر وفستق حلبي',price:8,img:'https://images.unsplash.com/photo-1551024506-0bccd828d307?w=900&h=675&fit=crop&crop=entropy'},
+{cat:'المشروبات',name:'عصير ليمون بالنعناع',desc:'ليمون طازج مع نعناع وثلج مجروش',price:5,img:'https://images.unsplash.com/photo-1621263764928-df1444c5e859?w=900&h=675&fit=crop&crop=entropy'}];
+const CFG={name:'مطعم روزانا',whatsapp:'31000000000',currency:'€'};let cart={},count=0,total=0,active='الكل';
+const cats=['الكل',...new Set(MENU.map(m=>m.cat))];
+function render(){
+ document.getElementById('cats').innerHTML=cats.map(c=>`<button class="${c===active?'active':''}" onclick="active='${c}';render()">${c}</button>`).join('');
+ document.getElementById('grid').innerHTML=MENU.filter(m=>active==='الكل'||m.cat===active).map(m=>`
+ <article class="card"><img src="${m.img}" alt="${m.name}" loading="lazy" onerror="this.src='hummus.jpg'"><div class="b"><h3>${m.name}</h3><p>${m.desc}</p>
+ <div class="row"><span class="price">${m.price}€</span><button class="add" onclick="add('${m.name}',${m.price})">أضف +</button></div></div></article>`).join('');
+}
+function add(n,p){cart[n]=cart[n]||{p:p,q:0};cart[n].q++;sync();const t=document.getElementById('toast');t.style.display='block';setTimeout(()=>t.style.display='none',1300);}
+function chg(n,d){cart[n].q+=d;if(cart[n].q<=0)delete cart[n];sync()}
+function sync(){count=0;total=0;let h='';for(let n in cart){let it=cart[n];count+=it.q;total+=it.q*it.p;h+='<div class="row"><span>'+n+'<br><small>'+it.p+CFG.currency+'</small></span><span class="qty"><button onclick="chg(\''+n+'\',-1)">−</button> '+it.q+' <button onclick="chg(\''+n+'\',1)">+</button></span><b>'+(it.q*it.p)+CFG.currency+'</b></div>'}
+document.getElementById('items').innerHTML=h||'<p style="text-align:center;color:#999">لم تضف أي صنف بعد.</p>';
+document.getElementById('ctotal').textContent='الإجمالي: '+total+CFG.currency;
+document.getElementById('count').textContent=count;document.getElementById('total').textContent=total}
+function openCart(){sync();document.getElementById('sheet').style.display='flex'}
+function order(){if(!count){alert('لم تضف أي صنف بعد.');return}
+let m='مرحباً '+CFG.name+'، أريد طلب:\n';for(let n in cart){let it=cart[n];m+='- '+n+' × '+it.q+' = '+(it.q*it.p)+CFG.currency+'\n'}
+m+='\nالإجمالي: '+total+CFG.currency;
+let tb=document.getElementById('table').value.trim();if(tb)m+='\nرقم الطاولة: '+tb;
+let nt=document.getElementById('note').value.trim();if(nt)m+='\nملاحظات: '+nt;
+window.open('https://wa.me/'+CFG.whatsapp+'?text='+encodeURIComponent(m),'_blank')}
+render();
+</script>
+</body>
+</html>
